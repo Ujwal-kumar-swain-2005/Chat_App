@@ -36,6 +36,7 @@ public class MessageServiceImpl implements MessageService {
         Message message = new Message();
         message.setChat(chat);
         message.setUser(user);
+
         message.setContent(sendMessageRequest.getContent());
         message.setTimeStamp(LocalDateTime.now());
 
@@ -49,8 +50,14 @@ public class MessageServiceImpl implements MessageService {
             throw new UserException("Access denied for chats");
         }
         List<Message> messages = messageRepository.findByChatId(chat.getId());
+
+        messages.forEach(message -> {
+            message.addSeenUser(reqUser);
+            messageRepository.save(message);
+        });
         return messages;
     }
+
 
     @Override
     public Message findMessageById(Integer messageId) throws MessageException {
@@ -68,7 +75,23 @@ public class MessageServiceImpl implements MessageService {
             messageRepository.deleteById(messageId);
         }
         throw new UserException("Deletion not allowed");
-
-
     }
+    public Message addReactionToMessage(Integer messageId, String reaction) throws MessageException {
+        Message message = findMessageById(messageId);
+        message.addReaction(reaction);
+        return messageRepository.save(message);
+    }
+
+    public Message removeReactionFromMessage(Integer messageId, String reaction) throws MessageException {
+        Message message = findMessageById(messageId);
+        message.removeReaction(reaction);
+        return messageRepository.save(message);
+    }
+
+    public Message markMessageAsSeen(Integer messageId, User user) throws MessageException {
+        Message message = findMessageById(messageId);
+        message.addSeenUser(user);
+        return messageRepository.save(message);
+    }
+
 }

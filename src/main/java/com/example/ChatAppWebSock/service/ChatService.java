@@ -4,6 +4,7 @@ import com.example.ChatAppWebSock.exception.ChatException;
 import com.example.ChatAppWebSock.exception.UserException;
 import com.example.ChatAppWebSock.model.Chat;
 import com.example.ChatAppWebSock.request.GroupChatRequest;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -20,4 +21,9 @@ public interface ChatService {
     public Chat renameGroup(Integer chatId, String groupName, Integer reqUserId) throws UserException, ChatException;
     public Chat deleteChat(Integer chatId, Integer userId) throws ChatException, UserException;
     public Chat removeFromGroup(Integer chatId, Integer userId, Integer reqUserId) throws UserException, ChatException;
+    public void makeGroupAdmin(Integer userId1,Integer userId2,Integer chatId) throws UserException;
+
+   public void deleteGroupAdmin(Integer userId1, Integer userId2, Integer chatId) throws UserException;
+
+
 }

@@ -49,8 +49,6 @@ public class RealtimeChat {
                 Chat chat = chatService.findChatById(req.getChatId());
                 Message createdMessage = messageService.sendMessage(req);
                 User receiverUser = reciver(chat, user);
-
-                // Envoi du message
                 simpMessagingTemplate.convertAndSendToUser(groupId, "/private", createdMessage);
             } catch (Exception e) {
                 e.printStackTrace();
@@ -62,7 +60,7 @@ public class RealtimeChat {
     public User reciver(Chat chat,User reqUser) {
         Iterator<User> iterator = chat.getUsers().iterator();
 
-        User user1 = iterator.next(); // get the first user
+        User user1 = iterator.next();
         User user2 = iterator.next();
 
         if(user1.getId().equals(reqUser.getId())){

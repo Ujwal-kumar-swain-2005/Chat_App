@@ -1,9 +1,11 @@
 package com.example.ChatAppWebSock.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 
 import java.time.LocalDateTime;
+import java.util.*;
 
 @Entity
 public class Message {
@@ -20,15 +22,49 @@ public class Message {
     @JoinColumn(name = "chat_id")
     private Chat chat;
 
-    public Message() {
+    @JsonIgnore
+    @ManyToMany
+    @JoinTable(
+            name = "message_seen",
+            joinColumns = @JoinColumn(name = "message_id"),
+            inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    private List<User> seen = new ArrayList<>();
+
+    @ElementCollection
+    private Map<String, Integer> reactions = new HashMap<>();
+
+    public List<User> getSeen() {
+        return seen;
     }
 
-    public Message(Integer id, String content, LocalDateTime timeStamp, User user, Chat chat) {
-        this.id = id;
-        this.content = content;
-        this.timeStamp = timeStamp;
-        this.user = user;
-        this.chat = chat;
+    public void addSeenUser(User user) {
+        if (!seen.contains(user)) {
+            seen.add(user);
+        }
+    }
+
+    public void removeSeenUser(User user) {
+        seen.remove(user);
+    }
+
+    public Map<String, Integer> getReactions() {
+        return reactions;
+    }
+
+    public void addReaction(String reaction) {
+        reactions.put(reaction, reactions.getOrDefault(reaction, 0) + 1);
+    }
+
+    public void removeReaction(String reaction) {
+        if (reactions.containsKey(reaction)) {
+            int count = reactions.get(reaction);
+            if (count <= 1) {
+                reactions.remove(reaction);
+            } else {
+                reactions.put(reaction, count - 1);
+            }
+        }
     }
 
     public Integer getId() {
@@ -69,5 +105,13 @@ public class Message {
 
     public void setChat(Chat chat) {
         this.chat = chat;
+    }
+
+    public void setSeen(List<User> seen) {
+        this.seen = seen;
+    }
+
+    public void setReactions(Map<String, Integer> reactions) {
+        this.reactions = reactions;
     }
 }

@@ -72,7 +72,7 @@ public class ChatServiceImpl implements ChatService{
         User admin = userService.findUserById(adminId);
         group.setCreated_by(admin);
         group.getUsers().add(admin);
-
+        group.getAdmins().add(admin);
         for(Integer userId: req.getUserIds()) {
             User groupMembers =userService.findUserById(userId);
             group.getUsers().add(groupMembers);
@@ -123,5 +123,25 @@ public class ChatServiceImpl implements ChatService{
         }
 
         return null;
+    }
+
+    @Override
+    public void makeGroupAdmin(Integer userId1, Integer userId2,Integer chatId) throws UserException {
+        User user = userService.findUserById(userId1);
+        User user1 = userService.findUserById(userId2);
+        Optional<Chat> chat = chatRepository.findById(chatId);
+        if(chat.get().getAdmins().contains(user)){
+            chat.get().getAdmins().add(user1);
+        }
+    }
+
+    @Override
+    public void deleteGroupAdmin(Integer userId1, Integer userId2, Integer chatId) throws UserException {
+        User user = userService.findUserById(userId1);
+        User user1 = userService.findUserById(userId2);
+        Optional<Chat> chat = chatRepository.findById(chatId);
+        if(chat.get().getAdmins().contains(user)){
+            chat.get().getAdmins().remove(user1);
+        }
     }
 }

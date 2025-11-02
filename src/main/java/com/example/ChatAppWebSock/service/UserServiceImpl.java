@@ -5,50 +5,71 @@ import com.example.ChatAppWebSock.exception.UserException;
 import com.example.ChatAppWebSock.model.User;
 import com.example.ChatAppWebSock.repository.UserRepository;
 import com.example.ChatAppWebSock.request.UpdateUserRequest;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
+
 @Service
 public class UserServiceImpl implements UserService {
+
     private final UserRepository userRepository;
     private final TokenProvider tokenProvider;
+    private final CachedUserService cachedUserService;
 
-    public UserServiceImpl(UserRepository userRepository, TokenProvider tokenProvider) {
+    public UserServiceImpl(UserRepository userRepository,
+                           TokenProvider tokenProvider,
+                           CachedUserService cachedUserService) {
         this.userRepository = userRepository;
         this.tokenProvider = tokenProvider;
-    }
-    @Override
-    public User findUserById(Integer id) throws  UserException {
-        Optional<User> opt = userRepository.findById(id);
-        if(opt.isPresent()) {
-            return opt.get();
-        }
-        throw new UserException("User Not Found");
+        this.cachedUserService = cachedUserService;
     }
 
     @Override
-    public User findUserByProfile(String jwt) throws UserException{
+    public User findUserById(Integer id) throws UserException {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new UserException("User Not Found"));
+    }
+
+    @Override
+    public User findUserByProfile(String jwt) throws UserException {
         String email = tokenProvider.getEmailFromToken(jwt);
-        Optional<User> user =userRepository.findByEmail(email);
+        User user = cachedUserService.getUserByEmail(email);
 
-        if(user.isPresent()) {
-            return user.get();
+        if (user == null) {
+            throw new UserException("User not found in DB or cache");
         }
-        throw new BadCredentialsException("Received invalid token ");
+        return user;
     }
 
     @Override
-    public User updateUser(Integer getId, UpdateUserRequest req) throws UserException {
-        User user = findUserById(getId);
-        if(req.getFull_name()!=null) {
+    public User registerUser(User user) throws UserException {
+
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+            throw new UserException("Email Seems to be already registered");
+        }
+
+        User savedUser = userRepository.save(user);
+
+        cachedUserService.removeUserFromCache(user.getEmail());
+
+        return savedUser;
+    }
+
+    @Override
+    public User updateUser(Integer userId, UpdateUserRequest req) throws UserException {
+        User user = findUserById(userId);
+
+        if (req.getFull_name() != null)
             user.setFull_name(req.getFull_name());
-        }
-        if(req.getProfile_picture()!=null) {
+
+        if (req.getProfile_picture() != null)
             user.setProfile_picture(req.getProfile_picture());
-        }
-        return userRepository.save(user);
+
+        User updatedUser = userRepository.save(user);
+
+        cachedUserService.removeUserFromCache(user.getEmail());
+
+        return updatedUser;
     }
 
     @Override

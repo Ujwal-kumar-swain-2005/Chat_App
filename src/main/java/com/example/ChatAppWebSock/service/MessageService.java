@@ -17,4 +17,5 @@ public interface MessageService {
     public Message findMessageById(Integer messageId) throws MessageException;
 
     public void deleteMessage(Integer messageId, User reqUser) throws MessageException, UserException;
+
 }

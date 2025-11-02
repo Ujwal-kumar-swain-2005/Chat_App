@@ -5,12 +5,17 @@ import com.example.ChatAppWebSock.controller.mapper.ChatDTOMapper;
 import com.example.ChatAppWebSock.exception.ChatException;
 import com.example.ChatAppWebSock.exception.UserException;
 import com.example.ChatAppWebSock.model.Chat;
+import com.example.ChatAppWebSock.model.CreateGroupJoinUrl;
 import com.example.ChatAppWebSock.model.User;
+import com.example.ChatAppWebSock.repository.ChatRepository;
 import com.example.ChatAppWebSock.request.GroupChatRequest;
 import com.example.ChatAppWebSock.request.SingleChatRequest;
 import com.example.ChatAppWebSock.response.ApiResponse;
 import com.example.ChatAppWebSock.service.ChatService;
+import com.example.ChatAppWebSock.service.ChatServiceImpl;
+import com.example.ChatAppWebSock.service.JoinLink;
 import com.example.ChatAppWebSock.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +27,10 @@ import java.util.List;
 public class ChatController {
     private final ChatService chatService;
     private final UserService userService;
-
+    @Autowired
+    private JoinLink joinLink;
+    @Autowired
+    private ChatRepository chatRepository;
     public ChatController(ChatService chatService, UserService userService) {
         this.chatService = chatService;
         this.userService = userService;
@@ -39,6 +47,8 @@ public class ChatController {
     public ResponseEntity<ChatDTO> createGroupHandler(@RequestBody GroupChatRequest req, @RequestHeader("Authorization")String jwt) throws UserException {
         User reqUser = userService.findUserByProfile(jwt);
         Chat chat = chatService.createGroup(req, reqUser.getId());
+      chat.getAdmins().add(reqUser);
+      chatRepository.save(chat);
         ChatDTO chatDTO = ChatDTOMapper.toChatDTO(chat);
         return new ResponseEntity<>(chatDTO, HttpStatus.OK);
     }
@@ -75,4 +85,5 @@ public class ChatController {
         ApiResponse res = new ApiResponse("chat deleted successfully", false);
         return new ResponseEntity<>(res, HttpStatus.OK);
     }
+
 }
